@@ -1,5 +1,6 @@
 # Resize images automatically
 
+[![CI](https://github.com/xperseguers/t3ext-image_autoresize/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/xperseguers/t3ext-image_autoresize/actions/workflows/ci.yml)
 [![Latest Stable Version](https://poser.pugx.org/causal/image_autoresize/v/stable)](https://extensions.typo3.org/extension/image_autoresize/)
 ![GitHub license](https://img.shields.io/github/license/xperseguers/t3ext-image_autoresize.svg?style=flat-square&label=License)
 [![Crowdin](https://badges.crowdin.net/typo3-extension-imageautoresiz/localized.svg)](https://crowdin.com/project/typo3-extension-imageautoresiz)
