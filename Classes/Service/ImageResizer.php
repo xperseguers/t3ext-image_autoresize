@@ -616,8 +616,8 @@ class ImageResizer
                     }
                     break;
                 case 'conversion_mapping':
-                    if (str_contains($value, CRLF)) {
-                        $mapping = GeneralUtility::trimExplode(CRLF, $value, true);
+                    if (str_contains($value, "\r\n")) {
+                        $mapping = GeneralUtility::trimExplode("\r\n", $value, true);
                     } else {
                         $mapping = GeneralUtility::trimExplode(',', $value, true);
                     }
