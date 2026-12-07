@@ -108,6 +108,69 @@ class ImageUtilityTest extends UnitTestCase
         self::assertSame(6, $metadata['Orientation']);
     }
 
+    #[Test]
+    #[DataProvider('safeUtf8EncodeProvider')]
+    public function safeUtf8EncodeConvertsLegacyEncodingsToUtf8(?string $input, ?string $expected): void
+    {
+        $detectOrder = mb_detect_order();
+        mb_detect_order(['ASCII', 'UTF-8']);
+        try {
+            self::assertSame($expected, $this->safeUtf8Encode($input));
+        } finally {
+            mb_detect_order($detectOrder);
+        }
+    }
+
+    public static function safeUtf8EncodeProvider(): array
+    {
+        return [
+            'null' => [null, null],
+            'empty' => ['', ''],
+            'ASCII' => ['Austria', 'Austria'],
+            'UTF-8' => ['Österreich', 'Österreich'],
+            'ISO-8859-1' => ["\xD6sterreich", 'Österreich'],
+            'Windows-1252 with euro sign' => ["Caf\xE9 \x80", 'Café €'],
+        ];
+    }
+
+    #[Test]
+    public function safeUtf8EncodeHonorsCustomizedDetectOrder(): void
+    {
+        $detectOrder = mb_detect_order();
+        mb_detect_order(['ASCII', 'UTF-8', 'ISO-8859-2']);
+        try {
+            // 0xA3 is "Ł" in ISO-8859-2 but "£" in Windows-1252
+            self::assertSame('Łódź', $this->safeUtf8Encode("\xA3\xF3d\xBC"));
+        } finally {
+            mb_detect_order($detectOrder);
+        }
+    }
+
+    #[Test]
+    public function metadataContainsLatin1IptcValuesConvertedToUtf8(): void
+    {
+        $fileName = $this->copyFixture('plain.jpg');
+        try {
+            $value = "\xD6sterreich";
+            $iptc = chr(0x1C) . chr(2) . chr(101) . pack('n', strlen($value)) . $value;
+            $contents = iptcembed($iptc, $fileName);
+            self::assertIsString($contents);
+            file_put_contents($fileName, $contents);
+
+            $metadata = ImageUtility::getMetadata($fileName);
+
+            self::assertSame('Österreich', $metadata['IPTCCountry']);
+        } finally {
+            unlink($fileName);
+        }
+    }
+
+    private function safeUtf8Encode(?string $text): ?string
+    {
+        $method = new \ReflectionMethod(ImageUtility::class, 'safeUtf8Encode');
+        return $method->invoke(null, $text);
+    }
+
     private function copyFixture(string $name): string
     {
         $target = tempnam(sys_get_temp_dir(), 'iar') . '.jpg';
