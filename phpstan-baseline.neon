@@ -1,0 +1,85 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: Classes/Command/BatchResize.php
+
+		-
+			message: '#^Call to an undefined static method TYPO3\\CMS\\Core\\DataHandling\\DataHandler\:\:_ACTION_FLEX_FORMdata\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: Classes/Controller/ConfigurationController.php
+
+		-
+			message: '#^Call to static method createFromRequest\(\) on an unknown class TYPO3\\CMS\\Backend\\Form\\FormAction\.$#'
+			identifier: class.notFound
+			count: 1
+			path: Classes/Controller/ConfigurationController.php
+
+		-
+			message: '#^PHPDoc tag @param has invalid value \(string\)\: Unexpected token "\\n     ", expected variable at offset 24 on line 2$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: Classes/Event/ImageResizedEvent.php
+
+		-
+			message: '#^PHPDoc tag @param has invalid value \(array\)\: Unexpected token "\\n     ", expected variable at offset 23 on line 2$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: Classes/Event/ProcessConfigurationEvent.php
+
+		-
+			message: '#^PHPDoc tag @param has invalid value \(array\)\: Unexpected token "\\n     ", expected variable at offset 23 on line 2$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: Classes/Event/ProcessDefaultConfigurationEvent.php
+
+		-
+			message: '#^Access to undefined constant TYPO3\\CMS\\Core\\Messaging\\FlashMessage\:\:OK\.$#'
+			identifier: classConstant.notFound
+			count: 1
+			path: Classes/EventListener/CoreResourceStorageEventListener.php
+
+		-
+			message: '#^Parameter \#1 \$file of static method Causal\\ImageAutoresize\\Utility\\FAL\:\:indexFile\(\) expects TYPO3\\CMS\\Core\\Resource\\File\|null, TYPO3\\CMS\\Core\\Resource\\FileInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Classes/EventListener/CoreResourceStorageEventListener.php
+
+		-
+			message: '#^Parameter \#2 \$folder of class TYPO3\\CMS\\Core\\Resource\\Event\\AfterFileAddedEvent constructor expects TYPO3\\CMS\\Core\\Resource\\Folder, TYPO3\\CMS\\Core\\Resource\\FolderInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Classes/EventListener/CoreResourceStorageEventListener.php
+
+		-
+			message: '#^Parameter \#4 \$file of method Causal\\ImageAutoresize\\EventListener\\CoreResourceStorageEventListener\:\:processFile\(\) expects TYPO3\\CMS\\Core\\Resource\\File\|null, TYPO3\\CMS\\Core\\Resource\\FileInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Classes/EventListener/CoreResourceStorageEventListener.php
+
+		-
+			message: '#^Access to an undefined property TYPO3\\CMS\\Frontend\\Imaging\\GifBuilder\:\:\$scalecmd\.$#'
+			identifier: property.notFound
+			count: 2
+			path: Classes/Service/ImageResizer.php
+
+		-
+			message: '#^Call to an undefined method TYPO3\\CMS\\Frontend\\Imaging\\GifBuilder\:\:imageMagickConvert\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: Classes/Service/ImageResizer.php
+
+		-
+			message: '#^Parameter \#1 \$file of static method Causal\\ImageAutoresize\\Utility\\FAL\:\:updateIndex\(\) expects TYPO3\\CMS\\Core\\Resource\\File\|null, TYPO3\\CMS\\Core\\Resource\\AbstractFile given\.$#'
+			identifier: argument.type
+			count: 1
+			path: Classes/Utility/FAL.php
+
+		-
+			message: '#^Binary operation "/" between string and non\-falsy\-string results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 2
+			path: Classes/Utility/ImageUtility.php

@@ -40,11 +40,22 @@
     "typo3/cms-core": "^12 || ^13 || ^14"
   },
   "require-dev": {
-    "friendsofphp/php-cs-fixer": "~3.95.10"
+    "friendsofphp/php-cs-fixer": "~3.95.10",
+    "phpstan/phpstan": "2.1.51",
+    "phpunit/phpunit": "^10.5 || ^11.2.5 || ^12.5",
+    "typo3/cms-backend": "^12 || ^13 || ^14",
+    "typo3/cms-extensionmanager": "^12 || ^13 || ^14",
+    "typo3/cms-frontend": "^12 || ^13 || ^14",
+    "typo3/testing-framework": "^8.3 || ^9.2"
   },
   "autoload": {
     "psr-4": {
       "Causal\\ImageAutoresize\\": "Classes/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Causal\\ImageAutoresize\\Tests\\": "Tests/"
     }
   },
   "extra": {
@@ -67,12 +78,19 @@
     ],
     "csfix": [
       "php-cs-fixer fix -v --config .php-cs-fixer.php"
+    ],
+    "test": [
+      "./vendor/bin/phpunit -c Tests/phpunit.xml.dist"
+    ],
+    "stan": [
+      "./vendor/bin/phpstan analyse --memory-limit=1G"
     ]
   },
   "config": {
     "allow-plugins": {
       "typo3/cms-composer-installers": true,
       "typo3/class-alias-loader": true
-    }
+    },
+    "sort-packages": true
   }
 }

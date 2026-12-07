@@ -1,0 +1,40 @@
+includes:
+    # Baseline of pre-existing errors: new code must be clean, the backlog
+    # can be burned down over time. Regenerate with:
+    #   composer stan -- --generate-baseline phpstan-baseline.neon
+    - phpstan-baseline.neon
+
+parameters:
+    phpVersion: 80100
+    level: 5
+    bootstrapFiles:
+        - Build/phpstan-bootstrap.php
+    paths:
+        - Classes/
+    excludePaths:
+        # Code specific to a single TYPO3 version cannot be analysed against the other ones
+        - Classes/Controller/V*/
+        - Classes/Xclass/
+    treatPhpDocTypesAsCertain: false
+    # Some baseline entries only exist for a given TYPO3 version of the CI matrix
+    reportUnmatchedIgnoredErrors: false
+    ignoreErrors:
+        # The extension supports TYPO3 v12, v13 and v14 from a single code base, but
+        # PHPStan only sees the version Composer resolved. Compatibility code for the
+        # other versions is therefore ignored in every environment (reportUnmatched: false)
+        # so that the results, and the baseline, stay identical across the CI matrix.
+        # Introduced in TYPO3 v14
+        -
+            identifier: class.notFound
+            message: '#TYPO3\\CMS\\Core\\(Imaging\\IconSize|Schema\\TcaSchemaFactory)#'
+            reportUnmatched: false
+        # Introduced in TYPO3 v13
+        -
+            identifier: method.notFound
+            message: '#GifBuilder::getGraphicalFunctions\(\)#'
+            reportUnmatched: false
+        # Removed in TYPO3 v14
+        -
+            identifier: classConstant.notFound
+            message: '#TYPO3\\CMS\\Core\\Imaging\\Icon::SIZE_SMALL#'
+            reportUnmatched: false
