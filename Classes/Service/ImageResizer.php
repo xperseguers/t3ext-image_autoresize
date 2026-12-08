@@ -367,7 +367,6 @@ class ImageResizer
             $tempFileInfo[1] = $event->getNewHeight();
 
             $newFileSize = filesize($tempFileInfo[3]);
-            $this->reportAdditionalStorageClaimed($originalFileSize - $newFileSize);
 
             // Replace original file
             // If conversion is needed
@@ -420,6 +419,8 @@ class ImageResizer
                 @unlink($fileName);
                 @rename($tempFileInfo[3], $destFileName);
             }
+
+            $this->reportAdditionalStorageClaimed($originalFileSize - $newFileSize);
 
             if ($fileName === $destFileName) {
                 $message = sprintf(
