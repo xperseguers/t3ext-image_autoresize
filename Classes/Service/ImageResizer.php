@@ -55,6 +55,11 @@ class ImageResizer
     protected $lastMetadata;
 
     /**
+     * @var bool
+     */
+    private static bool $replacingConvertedFile = false;
+
+    /**
      * Initializes the hook configuration as a meaningful ordered list
      * of rule sets.
      *
@@ -193,6 +198,10 @@ class ImageResizer
         $callbackNotification = null
     ): string {
         $this->lastMetadata = null;
+
+        if (self::$replacingConvertedFile) {
+            return $fileName;
+        }
 
         if (!(empty($targetFileName) && empty($targetDirectory))) {
             $targetDirectory = rtrim($targetDirectory, '/') . '/';
@@ -407,6 +416,7 @@ class ImageResizer
                         $falFile = $storage->renameFile($falFile, $newFileNameOnly);
                     }
                 } catch (\TYPO3\CMS\Core\Validation\ResultException $e) {
+                    $this->lastMetadata = null;
                     $this->notify(
                         $callbackNotification,
                         $e->getMessage() . ': ' . implode(PHP_EOL, array_column($e->messages, 'message')),
@@ -415,11 +425,15 @@ class ImageResizer
                     return $fileName;
                 }
 
-                // Replace original file
-                $storage->replaceFile($falFile, $tempFileInfo[3]);
-
-                // delete temporary file
-                @unlink($tempFileInfo[3]);
+                $metadata = $this->lastMetadata;
+                try {
+                    self::$replacingConvertedFile = true;
+                    $storage->replaceFile($falFile, $tempFileInfo[3]);
+                } finally {
+                    self::$replacingConvertedFile = false;
+                    $this->lastMetadata = $metadata;
+                    @unlink($tempFileInfo[3]);
+                }
             } else {
                 // fallback: replace original file
                 @unlink($fileName);
