@@ -740,11 +740,18 @@ class ImageResizer
      * Reverses a file path to a FAL File object.
      * @param string $filePath
      * @return File
+     * @throws ResourceDoesNotExistException
      */
     private function reverseToFALFile(string $filePath): File
     {
         $resourceFactory = GeneralUtility::makeInstance(ResourceFactory::class);
-        return $resourceFactory->retrieveFileOrFolderObject($filePath);
+        $file = $resourceFactory->retrieveFileOrFolderObject($filePath);
+
+        if (!$file instanceof File) {
+            throw new ResourceDoesNotExistException('File does not exist: ' . $filePath, 1623535200);
+        }
+
+        return $file;
     }
 
     private function getTranslatedLabel(string $key): string
