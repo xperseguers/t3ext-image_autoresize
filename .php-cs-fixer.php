@@ -18,6 +18,7 @@ return (new Config())
             ->ignoreVCSIgnored(true)
             ->in(realpath(__DIR__ . '/Classes'))
             ->in(realpath(__DIR__ . '/Configuration'))
+            ->in(realpath(__DIR__ . '/Tests'))
     )
     ->setRiskyAllowed(true)
     ->setRules([
