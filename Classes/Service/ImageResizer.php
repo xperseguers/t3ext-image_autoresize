@@ -25,7 +25,9 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Localization\LanguageService;
+use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Resource\Exception\FolderDoesNotExistException;
+use TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\Index\Indexer;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
@@ -372,7 +374,7 @@ class ImageResizer
             // If conversion is needed
             $useFalForConversion = isset($ruleset['conversion_mapping'][$fileExtension])
                 && $destExtension !== $fileExtension
-                && empty($targetDirectory);
+                && ($file instanceof File || empty($targetDirectory));
 
             /** @var File|null $falFile */
             $falFile = null;
@@ -383,7 +385,11 @@ class ImageResizer
                 // Otherwise, try to get FAL file from file name
                 try {
                     $falFile = $this->reverseToFALFile($fileName);
-                } catch (\Throwable) {
+                } catch (ResourceDoesNotExistException) {
+                    GeneralUtility::makeInstance(LogManager::class)->getLogger(__CLASS__)->warning(
+                        'Could not resolve the image as a FAL file; falling back to filesystem operations.',
+                        ['file' => $fileName]
+                    );
                 }
             }
 
