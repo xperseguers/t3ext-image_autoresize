@@ -391,7 +391,7 @@ class ImageResizer
 
             if ($file instanceof File) { // If $file is given
                 $falFile = $file;
-            } else if ($useFalForConversion) {
+            } elseif ($useFalForConversion) {
                 // Otherwise, try to get FAL file from file name
                 try {
                     $falFile = $this->reverseToFALFile($fileName);
@@ -417,6 +417,7 @@ class ImageResizer
                         throw new \RuntimeException('Could not determine the converted image MIME type.');
                     }
                     $falFile->updateProperties(['mime_type' => $mimeType]);
+                    $originalName = $falFile->getName();
                     $falFile = $storage->renameFile($falFile, $newFileNameOnly);
                     if ($falFile->getName() === $originalName) {
                         throw new \RuntimeException('Could not rename the converted image.');
