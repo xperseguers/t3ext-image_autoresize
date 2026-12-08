@@ -26,6 +26,7 @@ use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Log\LogManager;
+use TYPO3\CMS\Core\Resource\Exception\ExistingTargetFileNameException;
 use TYPO3\CMS\Core\Resource\Exception\FolderDoesNotExistException;
 use TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException;
 use TYPO3\CMS\Core\Resource\File;
@@ -409,17 +410,20 @@ class ImageResizer
                 // Get new file name
                 $newFileNameOnly = PathUtility::basename($destFileName);
 
+                $originalMimeType = $falFile->getMimeType();
                 try {
-                    if ($falFile->getName() !== $newFileNameOnly) {
-                        // If the file name is changing, update mime-type and rename it via FAL
-                        $falFile->updateProperties(['mime_type' => mime_content_type($tempFileInfo[3])]);
-                        $falFile = $storage->renameFile($falFile, $newFileNameOnly);
+                    $mimeType = mime_content_type($tempFileInfo[3]);
+                    if ($mimeType === false) {
+                        throw new \RuntimeException('Could not determine the converted image MIME type.');
                     }
-                } catch (\TYPO3\CMS\Core\Validation\ResultException $e) {
+                    $falFile->updateProperties(['mime_type' => $mimeType]);
+                    $falFile = $storage->renameFile($falFile, $newFileNameOnly);
+                } catch (\RuntimeException|ExistingTargetFileNameException $e) {
+                    $falFile->updateProperties(['mime_type' => $originalMimeType]);
                     $this->lastMetadata = null;
                     $this->notify(
                         $callbackNotification,
-                        $e->getMessage() . ': ' . implode(PHP_EOL, array_column($e->messages, 'message')),
+                        $e->getMessage(), // . ': ' . implode(PHP_EOL, array_column($e->messages, 'message')),
                         \TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::ERROR
                     );
                     return $fileName;
