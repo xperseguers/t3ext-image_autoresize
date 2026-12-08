@@ -418,8 +418,12 @@ class ImageResizer
                     }
                     $falFile->updateProperties(['mime_type' => $mimeType]);
                     $falFile = $storage->renameFile($falFile, $newFileNameOnly);
+                    if ($falFile->getName() === $originalName) {
+                        throw new \RuntimeException('Could not rename the converted image.');
+                    }
                 } catch (\RuntimeException|ExistingTargetFileNameException $e) {
                     $falFile->updateProperties(['mime_type' => $originalMimeType]);
+                    @unlink($tempFileInfo[3]);
                     $this->lastMetadata = null;
                     $this->notify(
                         $callbackNotification,
@@ -429,6 +433,8 @@ class ImageResizer
                     return $fileName;
                 }
 
+                $destFileName = PathUtility::dirname($fileName) . '/' . $falFile->getName();
+                $targetDestFileName = $destFileName;
                 $metadata = $this->lastMetadata;
                 try {
                     self::$replacingConvertedFile = true;
