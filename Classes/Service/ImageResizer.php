@@ -26,7 +26,6 @@ use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Log\LogManager;
-use TYPO3\CMS\Core\Resource\Exception\ExistingTargetFileNameException;
 use TYPO3\CMS\Core\Resource\Exception\FolderDoesNotExistException;
 use TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException;
 use TYPO3\CMS\Core\Resource\File;
@@ -380,71 +379,74 @@ class ImageResizer
 
             $newFileSize = filesize($tempFileInfo[3]);
 
-            // Replace original file
-            // If conversion is needed
+            // Replace original file, re-using the existing FAL record when the file gets converted
+            // to another format. Otherwise, the record would still point to the old (deleted) file.
             $useFalForConversion = isset($ruleset['conversion_mapping'][$fileExtension])
                 && $destExtension !== $fileExtension
                 && ($file instanceof File || empty($targetDirectory));
 
-            /** @var File|null $falFile */
             $falFile = null;
-
-            if ($file instanceof File) { // If $file is given
-                $falFile = $file;
-            } elseif ($useFalForConversion) {
-                // Otherwise, try to get FAL file from file name
-                try {
-                    $falFile = $this->reverseToFALFile($fileName);
-                } catch (ResourceDoesNotExistException) {
-                    GeneralUtility::makeInstance(LogManager::class)->getLogger(__CLASS__)->warning(
-                        'Could not resolve the image as a FAL file; falling back to filesystem operations.',
-                        ['file' => $fileName]
-                    );
+            if ($useFalForConversion) {
+                if ($file instanceof File) {
+                    $falFile = $file;
+                } else {
+                    try {
+                        $falFile = $this->getFalFileFromPath($fileName);
+                    } catch (ResourceDoesNotExistException) {
+                        GeneralUtility::makeInstance(LogManager::class)->getLogger(__CLASS__)->warning(
+                            'Could not resolve the image as a FAL file; falling back to filesystem operations.',
+                            ['file' => $fileName]
+                        );
+                    }
                 }
             }
 
-            if ($useFalForConversion && $falFile instanceof File) {
+            if ($falFile instanceof File) {
                 $storage = $falFile->getStorage();
-
-                // Get new file name
-                $newFileNameOnly = PathUtility::basename($destFileName);
-
+                $originalName = $falFile->getName();
                 $originalMimeType = $falFile->getMimeType();
+                $renamed = false;
+
                 try {
                     $mimeType = mime_content_type($tempFileInfo[3]);
                     if ($mimeType === false) {
                         throw new \RuntimeException('Could not determine the converted image MIME type.');
                     }
 
-                    // The mimeType has to be updated to pass the integrity-checks in renameFile().
-                    // updateProperties() is marked @internal, but also the only way to accomplish this.
+                    // The MIME type has to be updated to pass the integrity checks in renameFile(), as it
+                    // does not match the extension anymore. updateProperties() is marked @internal, but
+                    // there is no official alternative.
                     $falFile->updateProperties(['mime_type' => $mimeType]); // @phpstan-ignore method.notFound
-                    $originalName = $falFile->getName();
-                    $falFile = $storage->renameFile($falFile, $newFileNameOnly);
-                    if ($falFile->getName() === $originalName) {
-                        throw new \RuntimeException('Could not rename the converted image.');
-                    }
-                } catch (\RuntimeException|ExistingTargetFileNameException $e) {
-                    $falFile->updateProperties(['mime_type' => $originalMimeType]); // @phpstan-ignore method.notFound
-                    @unlink($tempFileInfo[3]);
-                    $this->lastMetadata = null;
-                    $this->notify(
-                        $callbackNotification,
-                        $e->getMessage(),
-                        \TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::ERROR
-                    );
-                    return $fileName;
-                }
+                    $falFile = $storage->renameFile($falFile, PathUtility::basename($destFileName));
+                    $renamed = true;
 
-                $destFileName = PathUtility::dirname($fileName) . '/' . $falFile->getName();
-                $targetDestFileName = $destFileName;
-                $metadata = $this->lastMetadata;
-                try {
-                    self::$replacingConvertedFile = true;
-                    $storage->replaceFile($falFile, $tempFileInfo[3]);
+                    // The storage may have chosen another name than the one we asked for
+                    $destFileName = PathUtility::dirname($fileName) . '/' . $falFile->getName();
+                    $targetDestFileName = $destFileName;
+
+                    $metadata = $this->lastMetadata;
+                    try {
+                        // replaceFile() dispatches an event which would make us process the file again
+                        self::$replacingConvertedFile = true;
+                        $storage->replaceFile($falFile, $tempFileInfo[3]);
+                    } finally {
+                        self::$replacingConvertedFile = false;
+                        $this->lastMetadata = $metadata;
+                    }
+                } catch (\Exception $e) {
+                    // Roll back to the original FAL record, the content is still the original one
+                    $falFile->updateProperties(['mime_type' => $originalMimeType]); // @phpstan-ignore method.notFound
+                    if ($renamed) {
+                        try {
+                            $storage->renameFile($falFile, $originalName);
+                        } catch (\Exception) {
+                            // Nothing more we can do
+                        }
+                    }
+                    $this->lastMetadata = null;
+                    $this->notify($callbackNotification, $e->getMessage(), \TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::ERROR);
+                    return $fileName;
                 } finally {
-                    self::$replacingConvertedFile = false;
-                    $this->lastMetadata = $metadata;
                     @unlink($tempFileInfo[3]);
                 }
             } else {
@@ -771,13 +773,13 @@ class ImageResizer
     }
 
     /**
-     * Reverses a file path to a FAL File object.
+     * Returns the FAL file object corresponding to a path on disk.
      *
      * @param string $filePath
      * @return File
      * @throws ResourceDoesNotExistException
      */
-    private function reverseToFALFile(string $filePath): File
+    private function getFalFileFromPath(string $filePath): File
     {
         $resourceFactory = GeneralUtility::makeInstance(ResourceFactory::class);
         $file = $resourceFactory->retrieveFileOrFolderObject($filePath);
