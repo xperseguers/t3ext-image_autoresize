@@ -267,13 +267,10 @@ class ConfigurationController extends AbstractConfigurationController
             }
         }
 
+        // Reached only with TYPO3 < 14, as $close and $saveAndClose are always false otherwise
         if ($close || $saveAndClose) {
             $uriBuilder = GeneralUtility::makeInstance(UriBuilder::class);
-            if ($this->typo3Version >= 14) {
-                $closeUrl = $this->retUrl;
-            } else {
-                $closeUrl = (string)$uriBuilder->buildUriFromRoute('tools_ExtensionmanagerExtensionmanager');
-            }
+            $closeUrl = (string)$uriBuilder->buildUriFromRoute('tools_ExtensionmanagerExtensionmanager');
             throw new PropagateResponseException(new RedirectResponse($closeUrl, 303), 1666353555);
         }
     }
