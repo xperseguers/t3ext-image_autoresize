@@ -125,7 +125,19 @@ jobs:
         run: |
           composer require typo3/cms-core="${{ matrix.typo3-versions }}" --with-all-dependencies --no-progress --prefer-dist --optimize-autoloader
       - name: Install ImageMagick
-        run: sudo apt-get update && sudo apt-get install -y imagemagick
+        run: |
+          # The package lists of the mirrors are sometimes unavailable for a short time on the runners
+          for attempt in 1 2 3 4; do
+            if sudo apt-get update -o Acquire::Retries=5 && sudo apt-get install -y imagemagick; then
+              break
+            fi
+            if [ "$attempt" -eq 4 ]; then
+              echo 'Could not install imagemagick' >&2
+              exit 1
+            fi
+            echo "Installation of imagemagick failed (attempt $attempt), retrying..." >&2
+            sleep $((attempt * 10))
+          done
       - name: Run PHP linter
         run: |
           # Code dedicated to TYPO3 v14 (PHP >= 8.2) uses syntax that cannot be parsed by PHP 8.1
