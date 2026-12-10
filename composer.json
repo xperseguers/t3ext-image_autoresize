@@ -29,10 +29,7 @@
       "role": "Developer"
     }
   ],
-  "license": [
-    "GPL-2.0-or-later",
-    "GPL-3.0-or-later"
-  ],
+  "license": "GPL-2.0-or-later",
   "require": {
     "php": ">=8.1.0 <=8.5.99",
     "ext-exif": "*",
