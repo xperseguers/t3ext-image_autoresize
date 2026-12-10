@@ -25,9 +25,13 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Localization\LanguageService;
+use TYPO3\CMS\Core\Log\LogManager;
+use TYPO3\CMS\Core\Resource\Exception\ExistingTargetFileNameException;
 use TYPO3\CMS\Core\Resource\Exception\FolderDoesNotExistException;
+use TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\Index\Indexer;
+use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\PathUtility;
@@ -50,6 +54,11 @@ class ImageResizer
      * @var array|null
      */
     protected $lastMetadata;
+
+    /**
+     * @var bool
+     */
+    private static bool $replacingConvertedFile = false;
 
     /**
      * Initializes the hook configuration as a meaningful ordered list
@@ -190,6 +199,10 @@ class ImageResizer
         $callbackNotification = null
     ): string {
         $this->lastMetadata = null;
+
+        if (self::$replacingConvertedFile) {
+            return $fileName;
+        }
 
         if (!(empty($targetFileName) && empty($targetDirectory))) {
             $targetDirectory = rtrim($targetDirectory, '/') . '/';
@@ -366,11 +379,81 @@ class ImageResizer
             $tempFileInfo[1] = $event->getNewHeight();
 
             $newFileSize = filesize($tempFileInfo[3]);
-            $this->reportAdditionalStorageClaimed($originalFileSize - $newFileSize);
 
             // Replace original file
-            @unlink($fileName);
-            @rename($tempFileInfo[3], $destFileName);
+            // If conversion is needed
+            $useFalForConversion = isset($ruleset['conversion_mapping'][$fileExtension])
+                && $destExtension !== $fileExtension
+                && ($file instanceof File || empty($targetDirectory));
+
+            /** @var File|null $falFile */
+            $falFile = null;
+
+            if ($file instanceof File) { // If $file is given
+                $falFile = $file;
+            } elseif ($useFalForConversion) {
+                // Otherwise, try to get FAL file from file name
+                try {
+                    $falFile = $this->reverseToFALFile($fileName);
+                } catch (ResourceDoesNotExistException) {
+                    GeneralUtility::makeInstance(LogManager::class)->getLogger(__CLASS__)->warning(
+                        'Could not resolve the image as a FAL file; falling back to filesystem operations.',
+                        ['file' => $fileName]
+                    );
+                }
+            }
+
+            if ($useFalForConversion && $falFile instanceof File) {
+                $storage = $falFile->getStorage();
+
+                // Get new file name
+                $newFileNameOnly = PathUtility::basename($destFileName);
+
+                $originalMimeType = $falFile->getMimeType();
+                try {
+                    $mimeType = mime_content_type($tempFileInfo[3]);
+                    if ($mimeType === false) {
+                        throw new \RuntimeException('Could not determine the converted image MIME type.');
+                    }
+
+                    // The mimeType has to be updated to pass the integrity-checks in renameFile().
+                    // updateProperties() is marked @internal, but also the only way to accomplish this.
+                    $falFile->updateProperties(['mime_type' => $mimeType]); // @phpstan-ignore method.notFound
+                    $originalName = $falFile->getName();
+                    $falFile = $storage->renameFile($falFile, $newFileNameOnly);
+                    if ($falFile->getName() === $originalName) {
+                        throw new \RuntimeException('Could not rename the converted image.');
+                    }
+                } catch (\RuntimeException|ExistingTargetFileNameException $e) {
+                    $falFile->updateProperties(['mime_type' => $originalMimeType]); // @phpstan-ignore method.notFound
+                    @unlink($tempFileInfo[3]);
+                    $this->lastMetadata = null;
+                    $this->notify(
+                        $callbackNotification,
+                        $e->getMessage(),
+                        \TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::ERROR
+                    );
+                    return $fileName;
+                }
+
+                $destFileName = PathUtility::dirname($fileName) . '/' . $falFile->getName();
+                $targetDestFileName = $destFileName;
+                $metadata = $this->lastMetadata;
+                try {
+                    self::$replacingConvertedFile = true;
+                    $storage->replaceFile($falFile, $tempFileInfo[3]);
+                } finally {
+                    self::$replacingConvertedFile = false;
+                    $this->lastMetadata = $metadata;
+                    @unlink($tempFileInfo[3]);
+                }
+            } else {
+                // Fallback: replace original file
+                @unlink($fileName);
+                @rename($tempFileInfo[3], $destFileName);
+            }
+
+            $this->reportAdditionalStorageClaimed($originalFileSize - $newFileSize);
 
             if ($fileName === $destFileName) {
                 $message = sprintf(
@@ -685,6 +768,25 @@ class ImageResizer
     protected function getIndexer(\TYPO3\CMS\Core\Resource\ResourceStorage $storage)
     {
         return GeneralUtility::makeInstance(Indexer::class, $storage);
+    }
+
+    /**
+     * Reverses a file path to a FAL File object.
+     *
+     * @param string $filePath
+     * @return File
+     * @throws ResourceDoesNotExistException
+     */
+    private function reverseToFALFile(string $filePath): File
+    {
+        $resourceFactory = GeneralUtility::makeInstance(ResourceFactory::class);
+        $file = $resourceFactory->retrieveFileOrFolderObject($filePath);
+
+        if (!$file instanceof File) {
+            throw new ResourceDoesNotExistException('File does not exist: ' . $filePath, 1623535200);
+        }
+
+        return $file;
     }
 
     private function getTranslatedLabel(string $key): string
