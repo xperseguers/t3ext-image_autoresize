@@ -416,6 +416,9 @@ class ImageResizer
                     if ($mimeType === false) {
                         throw new \RuntimeException('Could not determine the converted image MIME type.');
                     }
+
+                    // The mimeType has to be updated to pass the integrity-checks in renameFile().
+                    // updateProperties() is marked @internal, but also the only way to accomplish this.
                     $falFile->updateProperties(['mime_type' => $mimeType]);
                     $originalName = $falFile->getName();
                     $falFile = $storage->renameFile($falFile, $newFileNameOnly);
