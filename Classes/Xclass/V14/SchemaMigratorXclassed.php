@@ -21,7 +21,7 @@ use TYPO3\CMS\Core\Database\Schema\SchemaMigrator;
 
 readonly class SchemaMigratorXclassed extends SchemaMigrator
 {
-    protected function parseCreateTableStatements(array $statements): array
+    public function parseCreateTableStatements(array $statements): array
     {
         $tables = parent::parseCreateTableStatements($statements);
 
