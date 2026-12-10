@@ -419,14 +419,14 @@ class ImageResizer
 
                     // The mimeType has to be updated to pass the integrity-checks in renameFile().
                     // updateProperties() is marked @internal, but also the only way to accomplish this.
-                    $falFile->updateProperties(['mime_type' => $mimeType]);
+                    $falFile->updateProperties(['mime_type' => $mimeType]); // @phpstan-ignore method.notFound
                     $originalName = $falFile->getName();
                     $falFile = $storage->renameFile($falFile, $newFileNameOnly);
                     if ($falFile->getName() === $originalName) {
                         throw new \RuntimeException('Could not rename the converted image.');
                     }
                 } catch (\RuntimeException|ExistingTargetFileNameException $e) {
-                    $falFile->updateProperties(['mime_type' => $originalMimeType]);
+                    $falFile->updateProperties(['mime_type' => $originalMimeType]); // @phpstan-ignore method.notFound
                     @unlink($tempFileInfo[3]);
                     $this->lastMetadata = null;
                     $this->notify(
