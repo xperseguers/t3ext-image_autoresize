@@ -97,6 +97,39 @@ class ImageResizerTest extends UnitTestCase
     }
 
     #[Test]
+    #[DataProvider('c2paFixtureProvider')]
+    public function imageWithC2paManifestIsNotProcessedIfSkipIsEnabled(string $fixture): void
+    {
+        $fileName = self::FIXTURES . $fixture;
+
+        self::assertNull($this->subject->getProcessedFileName($fileName, null, $this->ruleset(['skip_c2pa' => true])));
+        self::assertSame(
+            $fileName,
+            $this->subject->getProcessedFileName($fileName, null, $this->ruleset(['skip_c2pa' => false]))
+        );
+        self::assertSame($fileName, $this->subject->getProcessedFileName($fileName, null, $this->ruleset()));
+    }
+
+    public static function c2paFixtureProvider(): array
+    {
+        return [
+            'PNG' => ['c2pa.png'],
+            'JPEG' => ['c2pa.jpg'],
+        ];
+    }
+
+    #[Test]
+    public function imageWithoutC2paManifestIsProcessedIfSkipIsEnabled(): void
+    {
+        $fileName = self::FIXTURES . 'plain.jpg';
+
+        self::assertSame(
+            $fileName,
+            $this->subject->getProcessedFileName($fileName, null, $this->ruleset(['skip_c2pa' => true]))
+        );
+    }
+
+    #[Test]
     #[DataProvider('expandValuesProvider')]
     public function rulesetValuesAreExpanded(string $key, mixed $value, mixed $expected): void
     {

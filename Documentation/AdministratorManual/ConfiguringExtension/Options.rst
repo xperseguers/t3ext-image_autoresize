@@ -61,6 +61,24 @@ ticked, this checkbox will force all PNG files to be resized (if they meet the
 conditions of course).
 
 
+.. _options-skip-c2pa:
+
+Skip images with Content Credentials (C2PA)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Images may carry a C2PA manifest, also known as "Content Credentials". It is a
+signed record of the origin of the image, written for instance by AI image
+generators or by cameras and phones that sign their pictures.
+
+Resizing or converting such an image always removes the manifest: the image
+processor does not copy it, and since the manifest contains a hash of the image
+data, it would not validate anymore after re-encoding anyway. This is also true
+when :ref:`options-keep-profile-metadata` is ticked.
+
+If ticked, PNG and JPEG files carrying a C2PA manifest are left untouched and
+the user is notified. This option is ticked by default for new configurations.
+
+
 .. _options-type-conversion-mapping:
 
 Image type conversion mapping

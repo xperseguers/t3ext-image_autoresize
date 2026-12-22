@@ -336,6 +336,65 @@ class ImageUtility
     }
 
     /**
+     * Returns true if the given PNG or JPEG file carries a C2PA manifest
+     * (Content Credentials). Only the presence of the manifest is checked,
+     * it is neither parsed nor validated.
+     *
+     * @param string $fileName
+     * @return bool
+     * @see https://c2pa.org/specifications/
+     */
+    public static function hasC2paManifest(string $fileName): bool
+    {
+        if (($fh = @fopen($fileName, 'rb')) === false) {
+            return false;
+        }
+
+        try {
+            $signature = (string)fread($fh, 8);
+
+            if ($signature === "\x89PNG\r\n\x1a\n") {
+                while (strlen($header = (string)fread($fh, 8)) === 8) {
+                    $length = unpack('N', substr($header, 0, 4))[1];
+                    $type = substr($header, 4, 4);
+                    if ($type === 'caBX') {
+                        return true;
+                    }
+                    if ($type === 'IEND' || fseek($fh, $length + 4, SEEK_CUR) !== 0) {
+                        break;
+                    }
+                }
+                return false;
+            }
+
+            if (str_starts_with($signature, "\xFF\xD8")) {
+                fseek($fh, 2);
+                while (strlen($marker = (string)fread($fh, 4)) === 4 && $marker[0] === "\xFF") {
+                    $code = ord($marker[1]);
+                    $length = unpack('n', substr($marker, 2, 2))[1];
+                    if ($code === 0xDA || $length < 2) {
+                        break;
+                    }
+                    if ($code === 0xEB) {
+                        $segment = (string)fread($fh, $length - 2);
+                        if (str_contains($segment, 'jumb') && str_contains($segment, 'c2pa')) {
+                            return true;
+                        }
+                        continue;
+                    }
+                    if (fseek($fh, $length - 2, SEEK_CUR) !== 0) {
+                        break;
+                    }
+                }
+            }
+
+            return false;
+        } finally {
+            fclose($fh);
+        }
+    }
+
+    /**
      * Returns true if the given GIF file is animated.
      *
      * @param string $fileName
