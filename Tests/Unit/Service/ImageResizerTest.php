@@ -97,6 +97,54 @@ class ImageResizerTest extends UnitTestCase
     }
 
     #[Test]
+    #[DataProvider('c2paFixtureProvider')]
+    public function imageWithC2paManifestIsNotProcessedIfSkipIsEnabled(string $fixture): void
+    {
+        $fileName = self::FIXTURES . $fixture;
+
+        self::assertNull($this->subject->getProcessedFileName($fileName, null, $this->ruleset(['skip_c2pa' => true])));
+        self::assertSame(
+            $fileName,
+            $this->subject->getProcessedFileName($fileName, null, $this->ruleset(['skip_c2pa' => false]))
+        );
+        self::assertSame($fileName, $this->subject->getProcessedFileName($fileName, null, $this->ruleset()));
+    }
+
+    public static function c2paFixtureProvider(): array
+    {
+        return [
+            'PNG' => ['c2pa.png'],
+            'JPEG' => ['c2pa.jpg'],
+            'TIFF' => ['c2pa.tif'],
+            'WebP' => ['c2pa.webp'],
+        ];
+    }
+
+    #[Test]
+    public function tiffWithC2paManifestIsNotConvertedIfSkipIsEnabled(): void
+    {
+        $fileName = self::FIXTURES . 'c2pa.tif';
+        $ruleset = $this->ruleset(['conversion_mapping' => ['tif' => 'jpg']]);
+
+        self::assertNull($this->subject->getProcessedFileName($fileName, null, $ruleset + ['skip_c2pa' => true]));
+        self::assertSame(
+            self::FIXTURES . 'c2pa.jpg',
+            $this->subject->getProcessedFileName($fileName, null, $ruleset)
+        );
+    }
+
+    #[Test]
+    public function imageWithoutC2paManifestIsProcessedIfSkipIsEnabled(): void
+    {
+        $fileName = self::FIXTURES . 'plain.jpg';
+
+        self::assertSame(
+            $fileName,
+            $this->subject->getProcessedFileName($fileName, null, $this->ruleset(['skip_c2pa' => true]))
+        );
+    }
+
+    #[Test]
     #[DataProvider('expandValuesProvider')]
     public function rulesetValuesAreExpanded(string $key, mixed $value, mixed $expected): void
     {

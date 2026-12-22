@@ -77,6 +77,38 @@ class ImageUtilityTest extends UnitTestCase
     }
 
     #[Test]
+    #[DataProvider('c2paManifestProvider')]
+    public function c2paManifestIsDetected(string $fixture, bool $expected): void
+    {
+        self::assertSame($expected, ImageUtility::hasC2paManifest(self::FIXTURES . $fixture));
+    }
+
+    public static function c2paManifestProvider(): array
+    {
+        return [
+            'PNG with manifest' => ['c2pa.png', true],
+            'PNG without manifest' => ['opaque.png', false],
+            'JPEG with manifest' => ['c2pa.jpg', true],
+            'JPEG with manifest after fill bytes' => ['c2pa-fill-bytes.jpg', true],
+            'JPEG without manifest' => ['plain.jpg', false],
+            'TIFF with manifest' => ['c2pa.tif', true],
+            'TIFF (big-endian) with C2PA tag' => ['c2pa-big-endian.tif', true],
+            'BigTIFF with C2PA tag' => ['c2pa-bigtiff.tif', true],
+            'TIFF without manifest' => ['plain.tif', false],
+            'BigTIFF without C2PA tag' => ['plain-bigtiff.tif', false],
+            'WebP with manifest' => ['c2pa.webp', true],
+            'WebP without manifest' => ['plain.webp', false],
+            'GIF' => ['static.gif', false],
+        ];
+    }
+
+    #[Test]
+    public function c2paManifestIsNotDetectedForMissingFile(): void
+    {
+        self::assertFalse(ImageUtility::hasC2paManifest(self::FIXTURES . 'does-not-exist.png'));
+    }
+
+    #[Test]
     public function orientationIsReadFromExif(): void
     {
         self::assertSame(6, ImageUtility::getOrientation(self::FIXTURES . 'orientation-6.jpg'));

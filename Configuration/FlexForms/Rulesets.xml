@@ -121,6 +121,28 @@
 									</items>
 								</config>
 							</keep_metadata>
+							<skip_c2pa>
+								<label>LLL:EXT:image_autoresize/Resources/Private/Language/locallang_tca.xlf:tx_imageautoresize.skip_c2pa</label>
+								<description>LLL:EXT:image_autoresize/Resources/Private/Language/locallang_tca.xlf:tx_imageautoresize.skip_c2pa.description</description>
+								<config>
+									<type>select</type>
+									<renderType>selectSingle</renderType>
+									<items>
+										<numIndex index="0">
+											<numIndex index="0">LLL:EXT:image_autoresize/Resources/Private/Language/locallang_tca.xlf:tx_imageautoresize.keep_metadata.inherit</numIndex>
+											<numIndex index="1"></numIndex>
+										</numIndex>
+										<numIndex index="1">
+											<numIndex index="0">LLL:EXT:image_autoresize/Resources/Private/Language/locallang_tca.xlf:tx_imageautoresize.keep_metadata.yes</numIndex>
+											<numIndex index="1">1</numIndex>
+										</numIndex>
+										<numIndex index="2">
+											<numIndex index="0">LLL:EXT:image_autoresize/Resources/Private/Language/locallang_tca.xlf:tx_imageautoresize.keep_metadata.no</numIndex>
+											<numIndex index="1">0</numIndex>
+										</numIndex>
+									</items>
+								</config>
+							</skip_c2pa>
 							<conversion_mapping>
 								<label>LLL:EXT:image_autoresize/Resources/Private/Language/locallang_tca.xlf:tx_imageautoresize.conversion_mapping</label>
 								<description>LLL:EXT:image_autoresize/Resources/Private/Language/locallang_tca.xlf:tx_imageautoresize.conversion_mapping.description</description>
