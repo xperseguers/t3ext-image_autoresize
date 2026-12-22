@@ -62,6 +62,12 @@ Wildcards are supported:
 			<trans-unit id="tx_imageautoresize.resize_png_with_alpha.description">
 				<source>If ticked, PNG files with an alpha channel will be resized even though the transparency will be lost.</source>
 			</trans-unit>
+			<trans-unit id="tx_imageautoresize.skip_c2pa">
+				<source>Skip images with Content Credentials (C2PA)</source>
+			</trans-unit>
+			<trans-unit id="tx_imageautoresize.skip_c2pa.description">
+				<source>If ticked, PNG and JPEG files carrying a C2PA manifest (Content Credentials, e.g., from AI image generators or signing cameras) will not be resized or converted, since this would remove the manifest and invalidate its signature.</source>
+			</trans-unit>
 			<trans-unit id="tx_imageautoresize.conversion_mapping">
 				<source>Image type conversion mapping</source>
 			</trans-unit>

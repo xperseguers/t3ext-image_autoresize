@@ -193,6 +193,7 @@ class ConfigurationController extends AbstractConfigurationController
             'max_height' => '1080',
             'max_size' => '100M',
             'auto_orient' => true,
+            'skip_c2pa' => true,
             'conversion_mapping' => implode(',', [
                 'ai => jpg',
                 'bmp => jpg',

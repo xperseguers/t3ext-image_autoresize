@@ -77,6 +77,30 @@ class ImageUtilityTest extends UnitTestCase
     }
 
     #[Test]
+    #[DataProvider('c2paManifestProvider')]
+    public function c2paManifestIsDetected(string $fixture, bool $expected): void
+    {
+        self::assertSame($expected, ImageUtility::hasC2paManifest(self::FIXTURES . $fixture));
+    }
+
+    public static function c2paManifestProvider(): array
+    {
+        return [
+            'PNG with caBX chunk' => ['c2pa.png', true],
+            'PNG without caBX chunk' => ['opaque.png', false],
+            'JPEG with C2PA APP11 segment' => ['c2pa.jpg', true],
+            'JPEG without APP11 segment' => ['plain.jpg', false],
+            'GIF' => ['static.gif', false],
+        ];
+    }
+
+    #[Test]
+    public function c2paManifestIsNotDetectedForMissingFile(): void
+    {
+        self::assertFalse(ImageUtility::hasC2paManifest(self::FIXTURES . 'does-not-exist.png'));
+    }
+
+    #[Test]
     public function orientationIsReadFromExif(): void
     {
         self::assertSame(6, ImageUtility::getOrientation(self::FIXTURES . 'orientation-6.jpg'));

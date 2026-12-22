@@ -48,6 +48,9 @@
 			<trans-unit id="message.imageAnimated">
 				<source>Image %s has not been resized because it is an animated GIF.</source>
 			</trans-unit>
+			<trans-unit id="message.imageC2pa">
+				<source>Image %s has not been resized because it carries Content Credentials (C2PA).</source>
+			</trans-unit>
 			<trans-unit id="message.imageResized">
 				<source>Image %s has been automatically resized to %s×%s pixels.</source>
 			</trans-unit>
