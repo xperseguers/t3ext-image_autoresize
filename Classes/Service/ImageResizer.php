@@ -166,6 +166,10 @@ class ImageResizer
             return null;
         }
 
+        if (($ruleset['skip_c2pa'] ?? false) && is_file($fileName) && ImageUtility::hasC2paManifest($fileName)) {
+            return null;
+        }
+
         if (isset($ruleset['conversion_mapping'][$fileExtension])) {
             // File format will be converted
             $destExtension = $ruleset['conversion_mapping'][$fileExtension];
@@ -244,6 +248,14 @@ class ImageResizer
         if ($fileExtension === 'gif' && ImageUtility::isAnimatedGif($fileName)) {
             $message = sprintf(
                 $this->getTranslatedLabel('LLL:EXT:image_autoresize/Resources/Private/Language/locallang.xlf:message.imageAnimated'),
+                $targetFileName
+            );
+            $this->notify($callbackNotification, $message, \TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::WARNING);
+            return $fileName;
+        }
+        if (($ruleset['skip_c2pa'] ?? false) && ImageUtility::hasC2paManifest($fileName)) {
+            $message = sprintf(
+                $this->getTranslatedLabel('LLL:EXT:image_autoresize/Resources/Private/Language/locallang.xlf:message.imageC2pa'),
                 $targetFileName
             );
             $this->notify($callbackNotification, $message, \TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::WARNING);

@@ -336,6 +336,196 @@ class ImageUtility
     }
 
     /**
+     * Returns true if the given PNG, JPEG, TIFF or WebP file carries a C2PA
+     * manifest (Content Credentials). Only the presence of the manifest is
+     * checked, it is neither parsed nor validated.
+     *
+     * @param string $fileName
+     * @return bool
+     * @see https://c2pa.org/specifications/
+     */
+    public static function hasC2paManifest(string $fileName): bool
+    {
+        if (($fh = @fopen($fileName, 'rb')) === false) {
+            return false;
+        }
+
+        try {
+            $signature = (string)fread($fh, 12);
+
+            if (str_starts_with($signature, "\x89PNG\r\n\x1a\n")) {
+                return static::pngHasC2paManifest($fh);
+            }
+            if (str_starts_with($signature, "\xFF\xD8")) {
+                return static::jpegHasC2paManifest($fh);
+            }
+            if (in_array(substr($signature, 0, 4), ["II*\x00", "MM\x00*", "II+\x00", "MM\x00+"], true)) {
+                return static::tiffHasC2paManifest($fh);
+            }
+            if (str_starts_with($signature, 'RIFF') && substr($signature, 8, 4) === 'WEBP') {
+                return static::webpHasC2paManifest($fh);
+            }
+
+            return false;
+        } finally {
+            fclose($fh);
+        }
+    }
+
+    /**
+     * Looks for a caBX chunk before IEND.
+     *
+     * @param resource $fh
+     * @return bool
+     */
+    protected static function pngHasC2paManifest($fh): bool
+    {
+        fseek($fh, 8);
+        while (strlen($header = (string)fread($fh, 8)) === 8) {
+            $length = unpack('N', substr($header, 0, 4))[1];
+            $type = substr($header, 4, 4);
+            if ($type === 'caBX') {
+                return true;
+            }
+            if ($type === 'IEND' || fseek($fh, $length + 4, SEEK_CUR) !== 0) {
+                break;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Looks for an APP11 segment holding a JUMBF box labelled c2pa before the
+     * first SOS. Fill bytes (0xFF) before a marker are skipped.
+     *
+     * @param resource $fh
+     * @return bool
+     */
+    protected static function jpegHasC2paManifest($fh): bool
+    {
+        fseek($fh, 2);
+        while (($byte = fgetc($fh)) === "\xFF") {
+            do {
+                $byte = fgetc($fh);
+            } while ($byte === "\xFF");
+            if ($byte === false) {
+                break;
+            }
+            $code = ord($byte);
+            if ($code === 0x01 || ($code >= 0xD0 && $code <= 0xD7)) {
+                continue;
+            }
+            if ($code === 0xDA || $code === 0xD9 || strlen($lengthBytes = (string)fread($fh, 2)) !== 2) {
+                break;
+            }
+            $length = unpack('n', $lengthBytes)[1];
+            if ($length < 2) {
+                break;
+            }
+            if ($code === 0xEB) {
+                $segment = (string)fread($fh, $length - 2);
+                if (str_contains($segment, 'jumb') && str_contains($segment, 'c2pa')) {
+                    return true;
+                }
+                continue;
+            }
+            if (fseek($fh, $length - 2, SEEK_CUR) !== 0) {
+                break;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Looks for the C2PA tag 0xCD41 (52545) in the IFDs of a TIFF or BigTIFF.
+     *
+     * @param resource $fh
+     * @return bool
+     */
+    protected static function tiffHasC2paManifest($fh): bool
+    {
+        fseek($fh, 0);
+        $header = (string)fread($fh, 16);
+        $littleEndian = str_starts_with($header, 'II');
+        $short = $littleEndian ? 'v' : 'n';
+        $long = $littleEndian ? 'V' : 'N';
+        $bigTiff = unpack($short, substr($header, 2, 2))[1] === 43;
+
+        $readOffset = static function (string $bytes) use ($littleEndian, $long): int {
+            if (strlen($bytes) === 8) {
+                $first = unpack($long, substr($bytes, 0, 4))[1];
+                $second = unpack($long, substr($bytes, 4, 4))[1];
+                return $littleEndian ? $first + ($second << 32) : ($first << 32) + $second;
+            }
+            return unpack($long, $bytes)[1];
+        };
+
+        if ($bigTiff) {
+            if (strlen($header) < 16) {
+                return false;
+            }
+            $offset = $readOffset(substr($header, 8, 8));
+            $countSize = 8;
+            $entrySize = 20;
+        } else {
+            if (strlen($header) < 8) {
+                return false;
+            }
+            $offset = $readOffset(substr($header, 4, 4));
+            $countSize = 2;
+            $entrySize = 12;
+        }
+
+        $visited = [];
+        while ($offset > 0 && !isset($visited[$offset]) && count($visited) < 100) {
+            $visited[$offset] = true;
+            if (fseek($fh, $offset) !== 0 || strlen($countBytes = (string)fread($fh, $countSize)) !== $countSize) {
+                break;
+            }
+            $count = $bigTiff ? $readOffset($countBytes) : unpack($short, $countBytes)[1];
+            if ($count > 4096) {
+                break;
+            }
+            $entries = (string)fread($fh, $count * $entrySize);
+            if (strlen($entries) !== $count * $entrySize) {
+                break;
+            }
+            for ($i = 0; $i < $count; $i++) {
+                if (unpack($short, substr($entries, $i * $entrySize, 2))[1] === 0xCD41) {
+                    return true;
+                }
+            }
+            $nextBytes = (string)fread($fh, $bigTiff ? 8 : 4);
+            if (strlen($nextBytes) !== ($bigTiff ? 8 : 4)) {
+                break;
+            }
+            $offset = $readOffset($nextBytes);
+        }
+        return false;
+    }
+
+    /**
+     * Looks for a C2PA chunk in a WebP (RIFF) file.
+     *
+     * @param resource $fh
+     * @return bool
+     */
+    protected static function webpHasC2paManifest($fh): bool
+    {
+        fseek($fh, 12);
+        while (strlen($header = (string)fread($fh, 8)) === 8) {
+            if (substr($header, 0, 4) === 'C2PA') {
+                return true;
+            }
+            $size = unpack('V', substr($header, 4, 4))[1];
+            if (fseek($fh, $size + ($size & 1), SEEK_CUR) !== 0) {
+                break;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Returns true if the given GIF file is animated.
      *
      * @param string $fileName
