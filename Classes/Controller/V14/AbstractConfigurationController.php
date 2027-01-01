@@ -108,7 +108,8 @@ abstract class AbstractConfigurationController
         $this->loadVirtualTca();
 
         $formData = $this->formDataCompiler->compile($formDataCompilerInput, $formDataGroup);
-        $formData['renderType'] = 'outerWrapContainer';
+        // Not "outerWrapContainer": it fails on records of page 0 with TYPO3 14
+        $formData['renderType'] = 'fullRecordContainer';
         /** @var \TYPO3\CMS\Backend\Form\NodeFactory $nodeFactory */
         $nodeFactory = GeneralUtility::makeInstance(\TYPO3\CMS\Backend\Form\NodeFactory::class);
         $formResult = $nodeFactory->create($formData)->render();
