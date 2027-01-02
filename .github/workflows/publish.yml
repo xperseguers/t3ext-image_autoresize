@@ -43,9 +43,15 @@ jobs:
           version=$emconf
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             version=$GITHUB_REF_NAME
+          elif [ "${emconf%-dev}" != "$emconf" ]; then
+            # A build of a development version, never published
+            version=${emconf%-dev}
+            sed -i "s/$emconf/$version/" ext_emconf.php composer.json
+            emconf=$version
           fi
-          composer=$(jq -r '.extra."typo3/cms".version' composer.json)
-          if [ "$emconf" != "$version" ] || [ "$composer" != "$version" ] || ! grep -qF "release=\"$version\"" Documentation/guides.xml; then
+          # Optional in composer.json, but it has to match if it is there
+          composer=$(jq -r --arg version "$version" '.extra."typo3/cms".version // $version' composer.json)
+          if [ "$emconf" != "$version" ] || [ "$composer" != "$version" ] || { [ -f Documentation/guides.xml ] && ! grep -qF "release=\"$version\"" Documentation/guides.xml; }; then
             echo "::error::Expected version $version in ext_emconf.php ($emconf), composer.json ($composer) and Documentation/guides.xml"
             exit 1
           fi
